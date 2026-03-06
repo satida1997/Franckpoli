@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เว็บไซต์หาเสียง - ฟรองค์ นัฐพงษ์</title>
+
+    <!-- 1. โหลด Tailwind CSS สำหรับจัดการความสวยงาม -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. โหลด FontAwesome สำหรับไอคอนต่างๆ -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- 3. โหลด React & ReactDOM (เพื่อให้ระบบโต้ตอบได้) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- 4. โหลด Babel (สำหรับอ่านโค้ด React ในไฟล์ HTML) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- 5. สไตล์ตกแต่งเพิ่มเติม (แอนิเมชัน & เอฟเฟกต์) -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800;900&display=swap');
+        
+        body { font-family: 'Prompt', sans-serif; }
+        
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-12px); }
+        }
+        .animate-fade-up { opacity: 0; animation: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .animate-float { animation: float 5s ease-in-out infinite; }
+        .delay-100 { animation-delay: 100ms; }
+        .delay-200 { animation-delay: 200ms; }
+        .delay-300 { animation-delay: 300ms; }
+        
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+        }
+        .glass-dark {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .dimensional-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 0 0 rgba(0,0,0,0.15);
+        }
+        .dimensional-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 0 rgba(0,0,0,0.15);
+        }
+        /* ซ่อน Scrollbar แต่ยังเลื่อนได้ */
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-blue-200">
+    
+    <!-- พื้นที่สำหรับให้ React ทำงาน -->
+    <div id="root"></div>
+
+    <!-- โค้ดโปรแกรมทั้งหมด (เขียนด้วย React JSX) -->
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- ข้อมูลจำลองเริ่มต้น ---
+        const initialData = {
+            name: "ฟรองค์ นัฐพงษ์",
+            number: "9",
+            partyName: "พรรคที่จะร้อม",
+            slogan: "ทุกเสียงของประชา คือประกาสิทธิ์",
+            bio: "ผมเกิดและเติบโตที่เมืองนี้ มีความมุ่งมั่นที่จะพัฒนาคุณภาพชีวิตของพี่น้องประชาชนทุกคนให้ดีขึ้น",
+            photoUrl: "https://i.postimg.cc/W1NBN32K/IMG_2732.jpg",
+            coverUrl: "https://images.unsplash.com/photo-1444703686981-a3abbc4d4fe3?auto=format&fit=crop&q=80&w=1600&h=600",
+            themeColor: "blue",
+            policies: [
+                { id: 1, title: "พัฒนาเศรษฐกิจชุมชน", detail: "ส่งเสริมวิสาหกิจชุมชนและสร้างตลาดนัดท้องถิ่นเพื่อกระจายรายได้", votes: 1240 },
+                { id: 2, title: "การศึกษาเพื่ออนาคต", detail: "เพิ่มทุนการศึกษาและพัฒนาศูนย์เรียนรู้ดิจิทัลในทุกแขวง", votes: 895 },
+                { id: 3, title: "สิ่งแวดล้อมยั่งยืน", detail: "จัดการขยะอย่างเป็นระบบและเพิ่มพื้นที่สีเขียวสาธารณะ", votes: 2150 },
+            ],
+            messages: [
+                { id: 1, user: "สมหญิง", text: "นโยบายสิ่งแวดล้อมดีมากค่ะ อยากให้ทำได้จริง", time: "2 ชั่วโมงที่แล้ว" },
+                { id: 2, user: "ลุงชัย", text: "เป็นกำลังใจให้เบอร์ 9 ครับ สู้ๆ", time: "5 ชั่วโมงที่แล้ว" }
+            ]
+        };
+
+        // --- ชุดสีธีมที่มีมิติ ---
+        const themes = {
+            blue: { primary: 'bg-blue-600', gradient: 'bg-gradient-to-r from-blue-600 to-indigo-600', text: 'text-blue-600', light: 'bg-blue-50', shadowBtn: 'rgba(37, 99, 235, 0.8)' },
+            red: { primary: 'bg-red-600', gradient: 'bg-gradient-to-r from-red-600 to-rose-600', text: 'text-red-600', light: 'bg-red-50', shadowBtn: 'rgba(220, 38, 38, 0.8)' },
+            green: { primary: 'bg-emerald-600', gradient: 'bg-gradient-to-r from-emerald-600 to-teal-600', text: 'text-emerald-600', light: 'bg-emerald-50', shadowBtn: 'rgba(5, 150, 105, 0.8)' },
+            orange: { primary: 'bg-orange-600', gradient: 'bg-gradient-to-r from-orange-600 to-amber-500', text: 'text-orange-600', light: 'bg-orange-50', shadowBtn: 'rgba(234, 88, 12, 0.8)' },
+        };
+
+        // ==========================================
+        // แอพพลิเคชันหลัก
+        // ==========================================
+        function App() {
+            const [data, setData] = useState(initialData);
+            const [isAdmin, setIsAdmin] = useState(false);
+            const [currentUser, setCurrentUser] = useState(null);
+            const [showAuthModal, setShowAuthModal] = useState(false);
+            const [authMode, setAuthMode] = useState('login');
+
+            const currentTheme = themes[data.themeColor];
+
+            return (
+                <div className="min-h-screen bg-slate-50 overflow-x-hidden relative">
+                    {/* แถบนำทางด้านบน */}
+                    <nav className="fixed w-full z-50 glass-dark transition-all duration-300">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div className="flex justify-between items-center h-16">
+                                <div className="flex items-center gap-3">
+                                    <div className={`w-10 h-10 rounded-xl ${currentTheme.gradient} text-white font-black text-xl flex items-center justify-center shadow-lg`}>
+                                        {data.number}
+                                    </div>
+                                    <span className="text-white font-bold text-lg hidden sm:block">{data.partyName}</span>
+                                </div>
+
+                                <div className="flex items-center gap-3 md:gap-4">
+                                    {currentUser ? (
+                                        <div className="flex items-center gap-3">
+                                            <div className="flex flex-col items-end">
+                                                <span className="text-white text-sm font-medium">{currentUser.name}</span>
+                                                <span className="text-emerald-400 text-xs flex items-center gap-1">
+                                                    <i className="fas fa-shield-alt text-[10px]"></i> สมาชิกพรรค
+                                                </span>
+                                            </div>
+                                            <button onClick={() => setCurrentUser(null)} className="p-2 text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition" title="ออกจากระบบ">
+                                                <i className="fas fa-sign-out-alt"></i>
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <div className="flex gap-2">
+                                            <button onClick={() => { setAuthMode('login'); setShowAuthModal(true); }} className="text-white text-sm hover:text-slate-300 transition px-3 py-2">
+                                                เข้าสู่ระบบ
+                                            </button>
+                                            <button onClick={() => { setAuthMode('register'); setShowAuthModal(true); }} className={`text-sm text-white px-4 py-2 rounded-lg ${currentTheme.gradient} hover:opacity-90 transition shadow-lg flex items-center gap-2`}>
+                                                <i className="fas fa-user-plus"></i> <span className="hidden sm:inline">สมัครสมาชิก</span>
+                                            </button>
+                                        </div>
+                                    )}
+
+                                    <div className="h-8 w-px bg-slate-700 mx-1"></div>
+                                    <button onClick={() => setIsAdmin(!isAdmin)} className="text-slate-300 hover:text-white flex items-center gap-2 px-2 py-2 rounded-lg transition">
+                                        <i className={`fas ${isAdmin ? 'fa-eye' : 'fa-cog'}`}></i>
+                                        <span className="hidden md:inline text-sm">{isAdmin ? "ดูหน้าเว็บ" : "จัดการระบบ"}</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </nav>
+
+                    {/* พื้นที่แสดงเนื้อหา */}
+                    <main className="pt-16 pb-10">
+                        {isAdmin ? (
+                            <BackendView data={data} setData={setData} themes={themes} currentTheme={currentTheme} />
+                        ) : (
+                            <FrontendView data={data} setData={setData} theme={currentTheme} currentUser={currentUser} onRequestAuth={() => { setAuthMode('register'); setShowAuthModal(true); }} />
+                        )}
+                    </main>
+
+                    {/* Modal สมัครสมาชิก */}
+                    {showAuthModal && (
+                        <AuthModal mode={authMode} setMode={setAuthMode} theme={currentTheme}
+                            onClose={() => setShowAuthModal(false)}
+                            onSuccess={(user) => { setCurrentUser(user); setShowAuthModal(false); }}
+                        />
+                    )}
+                </div>
+            );
+        }
+
+        // ==========================================
+        // หน้าบ้าน (Frontend)
+        // ==========================================
+        function FrontendView({ data, setData, theme, currentUser, onRequestAuth }) {
+            const [newComment, setNewComment] = useState("");
+
+            const handleVote = (policyId) => {
+                if (!currentUser) return onRequestAuth();
+                setData(prev => ({
+                    ...prev,
+                    policies: prev.policies.map(p => p.id === policyId ? { ...p, votes: p.votes + 1 } : p)
+                }));
+            };
+
+            const handleSendMessage = (e) => {
+                e.preventDefault();
+                if (!currentUser) return onRequestAuth();
+                if (!newComment.trim()) return;
+                const newMsg = { id: Date.now(), user: currentUser.name, text: newComment, time: "เมื่อสักครู่" };
+                setData(prev => ({ ...prev, messages: [newMsg, ...prev.messages] }));
+                setNewComment("");
+            };
+
+            return (
+                <div className="flex flex-col min-h-[calc(100vh-64px)]">
+                    {/* Hero Section */}
+                    <section className="relative pt-20 pb-32 lg:pt-32 lg:pb-48 overflow-hidden">
+                        <div className="absolute inset-0 z-0">
+                            <img src={data.coverUrl} alt="Cover" className="w-full h-full object-cover scale-105 animate-float" style={{animationDuration: '10s'}} />
+                            <div className="absolute inset-0 bg-slate-900/60 mix-blend-multiply"></div>
+                            <div className={`absolute inset-0 opacity-40 bg-gradient-to-t ${theme.gradient}`}></div>
+                        </div>
+
+                        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 flex flex-col md:flex-row items-center gap-12">
+                            <div className="flex-1 text-center md:text-left text-white animate-fade-up">
+                                <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full glass-panel border-white/20 text-slate-900 font-bold mb-6 shadow-xl ${theme.text}`}>
+                                    <i className="fas fa-shield-alt"></i> {data.partyName}
+                                </div>
+                                <h1 className="text-5xl md:text-7xl font-black tracking-tight mb-4 drop-shadow-xl">{data.name}</h1>
+                                <p className="text-xl md:text-2xl text-slate-100 font-light leading-relaxed mb-8 drop-shadow-md">"{data.slogan}"</p>
+                                <button onClick={!currentUser ? onRequestAuth : undefined} className={`dimensional-btn px-8 py-4 rounded-2xl font-bold text-lg text-white ${theme.gradient} flex items-center justify-center gap-3 w-full sm:w-auto hover:brightness-110`} style={{ boxShadow: `0 6px 0 0 ${theme.shadowBtn}, 0 15px 20px -5px rgba(0,0,0,0.3)` }}>
+                                    {currentUser ? <><i className="fas fa-heart"></i> เป็นสมาชิกแล้ว</> : <><i className="fas fa-user-plus"></i> สมัครสมาชิกร่วมอุดมการณ์</>}
+                                </button>
+                            </div>
+
+                            <div className="flex-1 flex justify-center md:justify-end animate-fade-up delay-200">
+                                <div className="relative group perspective-1000">
+                                    <div className={`absolute inset-0 ${theme.gradient} rounded-full blur-2xl opacity-40 group-hover:opacity-60 transition duration-500`}></div>
+                                    <div className="relative w-64 h-64 md:w-96 md:h-96 rounded-full p-2 glass-panel border-white/40 shadow-2xl animate-float">
+                                        <img src={data.photoUrl} alt={data.name} className="w-full h-full object-cover rounded-full shadow-inner" />
+                                        <div className={`absolute -bottom-4 -right-4 w-24 h-24 md:w-32 md:h-32 rounded-full ${theme.gradient} text-white flex items-center justify-center text-5xl md:text-6xl font-black shadow-2xl border-4 border-white transform rotate-12 group-hover:rotate-0 transition-transform duration-300`}>
+                                            {data.number}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* นโยบาย */}
+                    <section className="py-20 bg-slate-50 relative -mt-10 rounded-t-[3rem] z-20">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div className="text-center mb-16 animate-fade-up">
+                                <span className={`inline-block py-1 px-3 rounded-full text-sm font-bold tracking-wider uppercase mb-3 ${theme.light} ${theme.text}`}>นโยบายหลักของเรา</span>
+                                <h2 className="text-4xl md:text-5xl font-black text-slate-800 mb-4">สิ่งที่เราจะสร้างร่วมกัน</h2>
+                                <p className="text-slate-500 text-lg max-w-2xl mx-auto">เลือกสนับสนุนนโยบายที่คุณคิดว่าสำคัญที่สุด เสียงของคุณคือกำลังใจของเรา</p>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                                {data.policies.map((policy, index) => (
+                                    <div key={policy.id} className="bg-white rounded-3xl p-8 shadow-lg border border-slate-100 hover:-translate-y-2 hover:shadow-2xl transition-all duration-300 group animate-fade-up flex flex-col" style={{animationDelay: `${(index+1)*100}ms`}}>
+                                        <div className={`w-16 h-16 rounded-2xl ${theme.light} ${theme.text} flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition-transform duration-300 shadow-sm`}>
+                                            <i className="fas fa-bullseye"></i>
+                                        </div>
+                                        <h3 className="text-2xl font-bold text-slate-800 mb-4">{policy.title}</h3>
+                                        <p className="text-slate-600 leading-relaxed mb-8 flex-1">{policy.detail}</p>
+                                        
+                                        <div className="mt-auto pt-6 border-t border-slate-100 flex items-center justify-between">
+                                            <div className="flex items-center gap-2 text-slate-500 font-medium">
+                                                <i className={`fas fa-thumbs-up ${theme.text}`}></i>
+                                                <span>{policy.votes.toLocaleString()} เสียงสนับสนุน</span>
+                                            </div>
+                                            <button onClick={() => handleVote(policy.id)} className={`w-12 h-12 rounded-full ${theme.light} ${theme.text} hover:bg-slate-800 hover:text-white transition-colors flex items-center justify-center group/btn shadow-sm`} title="สนับสนุนนโยบายนี้">
+                                                <i className="fas fa-heart group-hover/btn:scale-125 transition-transform"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* กระดานข้อความ */}
+                    <section className="py-20 relative overflow-hidden bg-white">
+                        <div className="absolute inset-0 z-0 opacity-20">
+                            <div className={`absolute top-0 right-0 w-[500px] h-[500px] bg-gradient-to-br ${theme.gradient} rounded-full blur-[100px] translate-x-1/2 -translate-y-1/2`}></div>
+                            <div className={`absolute bottom-0 left-0 w-[400px] h-[400px] bg-gradient-to-tr ${theme.gradient} rounded-full blur-[80px] -translate-x-1/2 translate-y-1/2`}></div>
+                        </div>
+                        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                            <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-2xl border border-white p-6 md:p-12 animate-fade-up">
+                                <div className="flex items-center gap-4 mb-8">
+                                    <div className={`w-14 h-14 rounded-2xl ${theme.gradient} text-white shadow-lg flex items-center justify-center text-2xl`}>
+                                        <i className="fas fa-comment-dots"></i>
+                                    </div>
+                                    <div>
+                                        <h2 className="text-3xl font-black text-slate-800">กระดานเสียงประชาชน</h2>
+                                        <p className="text-slate-500">ร่วมแชร์ไอเดียและส่งกำลังใจให้ทีมงาน</p>
+                                    </div>
+                                </div>
+
+                                <form onSubmit={handleSendMessage} className="mb-10 relative">
+                                    <textarea 
+                                        value={newComment} onChange={(e) => setNewComment(e.target.value)}
+                                        placeholder={currentUser ? "พิมพ์ข้อความของคุณที่นี่..." : "กรุณาเข้าสู่ระบบเพื่อแสดงความคิดเห็น"}
+                                        disabled={!currentUser}
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-5 pr-16 focus:ring-4 focus:ring-blue-500/20 outline-none resize-none transition-all disabled:opacity-70 disabled:cursor-not-allowed text-slate-700" rows="3"
+                                    ></textarea>
+                                    <button type="submit" disabled={!currentUser || !newComment.trim()} className={`absolute bottom-4 right-4 w-12 h-12 rounded-xl flex items-center justify-center ${theme.gradient} text-white hover:scale-105 transition-transform disabled:opacity-50 disabled:hover:scale-100 shadow-md`}>
+                                        <i className="fas fa-paper-plane"></i>
+                                    </button>
+                                    {!currentUser && (
+                                        <div className="absolute inset-0 flex items-center justify-center bg-white/40 backdrop-blur-[2px] rounded-2xl">
+                                            <button type="button" onClick={onRequestAuth} className={`px-6 py-3 rounded-full ${theme.primary} text-white font-bold shadow-lg hover:scale-105 transition-transform`}>
+                                                เข้าสู่ระบบเพื่อพิมพ์ข้อความ
+                                            </button>
+                                        </div>
+                                    )}
+                                </form>
+
+                                <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+                                    {data.messages.map((msg) => (
+                                        <div key={msg.id} className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
+                                            <div className="flex justify-between items-start mb-2">
+                                                <span className="font-bold text-slate-800 flex items-center gap-2">
+                                                    <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center text-slate-500 text-sm"><i className="fas fa-user"></i></div>
+                                                    {msg.user}
+                                                </span>
+                                                <span className="text-xs text-slate-400">{msg.time}</span>
+                                            </div>
+                                            <p className="text-slate-600 pl-10">{msg.text}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Footer */}
+                    <footer className="bg-slate-900 text-white py-16 mt-auto">
+                        <div className="max-w-6xl mx-auto px-4 text-center">
+                            <div className={`w-20 h-20 mx-auto rounded-full ${theme.gradient} flex items-center justify-center text-4xl font-black mb-6 shadow-xl border-4 border-slate-800`}>
+                                {data.number}
+                            </div>
+                            <h2 className="text-2xl font-bold mb-2">{data.partyName}</h2>
+                            <p className="text-slate-400 max-w-md mx-auto mb-8">{data.slogan}</p>
+                            <div className="pt-8 border-t border-slate-800 text-slate-500 text-sm">
+                                © 2026 {data.partyName} - ข้อมูลทั้งหมดจำลองขึ้นเพื่อการสาธิต
+                            </div>
+                        </div>
+                    </footer>
+                </div>
+            );
+        }
+
+        // ==========================================
+        // หลังบ้าน (Backend / Admin)
+        // ==========================================
+        function BackendView({ data, setData, themes, currentTheme }) {
+            const [formData, setFormData] = useState(data);
+            const [showToast, setShowToast] = useState(false);
+
+            const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
+
+            const handleSave = () => {
+                setData(formData);
+                setShowToast(true);
+                setTimeout(() => setShowToast(false), 3000);
+            };
+
+            return (
+                <div className="max-w-6xl mx-auto px-4 py-8 animate-fade-up">
+                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4 bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
+                        <div>
+                            <h2 className="text-3xl font-black text-slate-800 flex items-center gap-3">
+                                <i className="fas fa-cog text-slate-400"></i> แผงควบคุมระบบ (Admin)
+                            </h2>
+                            <p className="text-slate-500 mt-2">ปรับแต่งเนื้อหา ข้อมูลพรรค และสีธีมของเว็บไซต์สาธารณะ</p>
+                        </div>
+                        <button onClick={handleSave} className={`dimensional-btn px-8 py-3 rounded-xl font-bold text-white ${currentTheme.gradient} flex items-center gap-2`} style={{ boxShadow: `0 4px 0 0 ${currentTheme.shadowBtn}` }}>
+                            <i className="fas fa-save"></i> อัปเดตข้อมูลขึ้นเว็บ
+                        </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        {/* การตั้งค่า */}
+                        <div className="lg:col-span-1 space-y-6">
+                            <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
+                                <h3 className="text-lg font-bold text-slate-800 mb-5 flex items-center gap-2 border-b pb-4">
+                                    <div className={`w-8 h-8 flex items-center justify-center rounded-lg ${currentTheme.light} ${currentTheme.text}`}><i className="fas fa-palette"></i></div> สีธีมเว็บไซต์
+                                </h3>
+                                <div className="grid grid-cols-2 gap-4">
+                                    {Object.keys(themes).map(color => (
+                                        <button key={color} onClick={() => setFormData({ ...formData, themeColor: color })} className={`relative h-20 rounded-2xl flex flex-col items-center justify-center gap-2 border-2 transition-all ${formData.themeColor === color ? `border-slate-800 bg-slate-50 scale-105 shadow-md` : 'border-slate-100 hover:border-slate-300'}`}>
+                                            <div className={`w-8 h-8 rounded-full ${themes[color].gradient} shadow-inner`}></div>
+                                            <span className="text-xs font-bold text-slate-500 capitalize">{color}</span>
+                                            {formData.themeColor === color && <i className="fas fa-check-circle absolute top-2 right-2 text-slate-800"></i>}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
+                                <h3 className="text-lg font-bold text-slate-800 mb-5 flex items-center gap-2 border-b pb-4">
+                                    <div className={`w-8 h-8 flex items-center justify-center rounded-lg ${currentTheme.light} ${currentTheme.text}`}><i className="fas fa-image"></i></div> รูปภาพ
+                                </h3>
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="block text-sm font-bold text-slate-700 mb-2">ลิงก์รูปโปรไฟล์ (URL)</label>
+                                        <input type="text" name="photoUrl" value={formData.photoUrl} onChange={handleChange} className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none bg-slate-50" />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-bold text-slate-700 mb-2">ลิงก์รูปหน้าปก (URL)</label>
+                                        <input type="text" name="coverUrl" value={formData.coverUrl} onChange={handleChange} className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none bg-slate-50" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* เนื้อหา */}
+                        <div className="lg:col-span-2 space-y-6">
+                            <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-slate-100">
+                                <h3 className="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2 border-b pb-4">
+                                    <div className={`w-8 h-8 flex items-center justify-center rounded-lg ${currentTheme.light} ${currentTheme.text}`}><i className="fas fa-user-edit"></i></div> ข้อมูลผู้สมัคร & พรรค
+                                </h3>
+                                <div className="grid grid-cols-1 md:grid-cols-12 gap-6 mb-6">
+                                    <div className="md:col-span-8">
+                                        <label className="block text-sm font-bold text-slate-700 mb-2">ชื่อ-นามสกุล ผู้สมัคร</label>
+                                        <input type="text" name="name" value={formData.name} onChange={handleChange} className="w-full px-4 py-3 text-lg rounded-xl border border-slate-200 outline-none bg-slate-50" />
+                                    </div>
+                                    <div className="md:col-span-4">
+                                        <label className="block text-sm font-bold text-slate-700 mb-2">เบอร์ที่ได้</label>
+                                        <input type="text" name="number" value={formData.number} onChange={handleChange} className="w-full px-4 py-3 text-2xl font-black text-center rounded-xl border border-slate-200 outline-none bg-slate-50" />
+                                    </div>
+                                    <div className="md:col-span-12">
+                                        <label className="block text-sm font-bold text-slate-700 mb-2">ชื่อพรรค / กลุ่ม</label>
+                                        <input type="text" name="partyName" value={formData.partyName} onChange={handleChange} className="w-full px-4 py-3 text-lg rounded-xl border border-slate-200 outline-none bg-slate-50" />
+                                    </div>
+                                    <div className="md:col-span-12">
+                                        <label className="block text-sm font-bold text-slate-700 mb-2">สโลแกน (Slogan)</label>
+                                        <input type="text" name="slogan" value={formData.slogan} onChange={handleChange} className="w-full px-4 py-3 text-lg rounded-xl border border-slate-200 outline-none bg-slate-50" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-slate-100">
+                                <h3 className="text-xl font-bold text-slate-800 mb-2 flex items-center gap-2">
+                                    <div className={`w-8 h-8 flex items-center justify-center rounded-lg ${currentTheme.light} ${currentTheme.text}`}><i className="fas fa-bullhorn"></i></div> จัดการนโยบาย
+                                </h3>
+                                <p className="text-slate-500 text-sm mb-6 pb-4 border-b">ข้อมูลเหล่านี้จะปรากฏในส่วน 'สิ่งที่เราจะสร้างร่วมกัน'</p>
+                                <div className="space-y-4">
+                                    {formData.policies.map((policy, idx) => (
+                                        <div key={policy.id} className="p-5 rounded-2xl bg-slate-50 border border-slate-200">
+                                            <div className="flex justify-between items-center mb-3">
+                                                <span className="font-bold text-slate-500">นโยบายที่ {idx + 1}</span>
+                                                <span className="text-xs font-bold px-3 py-1 bg-white rounded-full text-slate-500 shadow-sm">{policy.votes} โหวต</span>
+                                            </div>
+                                            <input type="text" value={policy.title} 
+                                                onChange={e => {
+                                                    const newPolicies = [...formData.policies];
+                                                    newPolicies[idx].title = e.target.value;
+                                                    setFormData({...formData, policies: newPolicies});
+                                                }}
+                                                className="w-full px-4 py-2 font-bold mb-3 rounded-lg border border-slate-300 outline-none"
+                                            />
+                                            <textarea value={policy.detail} rows="2"
+                                                onChange={e => {
+                                                    const newPolicies = [...formData.policies];
+                                                    newPolicies[idx].detail = e.target.value;
+                                                    setFormData({...formData, policies: newPolicies});
+                                                }}
+                                                className="w-full px-4 py-2 rounded-lg border border-slate-300 outline-none resize-none"
+                                            ></textarea>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {showToast && (
+                        <div className="fixed bottom-8 right-8 bg-slate-900 text-white px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3 animate-fade-up z-50">
+                            <i className="fas fa-check-circle text-green-400 text-2xl"></i>
+                            <div>
+                                <p className="font-bold">อัปเดตข้อมูลสำเร็จ</p>
+                                <p className="text-sm opacity-80">ลองสลับไปดูหน้าเว็บได้เลย</p>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // ==========================================
+        // Modal เข้าสู่ระบบ / สมัครสมาชิก
+        // ==========================================
+        function AuthModal({ mode, setMode, onClose, onSuccess, theme }) {
+            const [form, setForm] = useState({ name: '', phone: '' });
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if (form.name && form.phone) onSuccess({ id: Date.now(), name: form.name, isMember: true });
+            };
+
+            return (
+                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+                    <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={onClose}></div>
+                    <div className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden animate-fade-up">
+                        <div className={`h-32 ${theme.gradient} p-6 relative overflow-hidden`}>
+                            <div className="absolute -right-10 -top-10 w-40 h-40 bg-white/20 rounded-full blur-2xl"></div>
+                            <button onClick={onClose} className="absolute top-4 right-4 text-white/80 hover:text-white bg-black/20 hover:bg-black/40 w-8 h-8 rounded-full flex items-center justify-center transition">
+                                <i className="fas fa-times"></i>
+                            </button>
+                            <div className="relative z-10 text-white mt-4">
+                                <h3 className="text-2xl font-black">{mode === 'register' ? 'ร่วมเป็นส่วนหนึ่งกับเรา' : 'ยินดีต้อนรับกลับมา'}</h3>
+                                <p className="opacity-90 mt-1">{mode === 'register' ? 'สมัครสมาชิกพรรคเพื่อสนับสนุนนโยบาย' : 'เข้าสู่ระบบเพื่อใช้งานเต็มรูปแบบ'}</p>
+                            </div>
+                        </div>
+                        <form onSubmit={handleSubmit} className="p-8">
+                            <div className="space-y-5">
+                                <div>
+                                    <label className="block text-sm font-bold text-slate-700 mb-2">ชื่อ-นามสกุล</label>
+                                    <div className="relative">
+                                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400"><i className="fas fa-user"></i></div>
+                                        <input type="text" required value={form.name} onChange={e => setForm({...form, name: e.target.value})} className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none" placeholder="นายรักชาติ ทำดี" />
+                                    </div>
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-bold text-slate-700 mb-2">เบอร์โทรศัพท์ (ใช้เป็นรหัสผ่าน)</label>
+                                    <div className="relative">
+                                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400"><i className="fas fa-phone"></i></div>
+                                        <input type="tel" required value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none" placeholder="08X-XXX-XXXX" />
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="submit" className={`w-full mt-8 py-3 rounded-xl font-bold text-white ${theme.gradient} hover:brightness-110 shadow-lg transition-transform active:scale-95 flex justify-center items-center gap-2`}>
+                                <i className={`fas ${mode === 'register' ? 'fa-user-plus' : 'fa-sign-in-alt'}`}></i>
+                                {mode === 'register' ? 'ยืนยันการสมัครสมาชิก' : 'เข้าสู่ระบบ'}
+                            </button>
+                            <div className="mt-6 text-center text-sm text-slate-500">
+                                {mode === 'register' ? 'มีบัญชีอยู่แล้ว?' : 'ยังไม่ได้เป็นสมาชิก?'} 
+                                <button type="button" onClick={() => setMode(mode === 'register' ? 'login' : 'register')} className={`ml-2 font-bold ${theme.text} hover:underline`}>
+                                    {mode === 'register' ? 'เข้าสู่ระบบ' : 'สมัครที่นี่'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            );
+        }
+
+        // ==========================================
+        // จุดเริ่มต้นการทำงานของ React
+        // ==========================================
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
+
